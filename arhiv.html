@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Род Малановых. Архив</title>
+<style>
+  :root{
+    --accent:#7a3b2e;
+    --accent-light:#f3e6e0;
+    --text:#2b2523;
+    --text-muted:#6b615c;
+    --border:#d8cfc8;
+    --bg:#faf6f2;
+    --surface:#ffffff;
+  }
+  *{ box-sizing:border-box; }
+  body{ font-family: Georgia, 'Times New Roman', serif; background:var(--bg); color:var(--text); margin:0; padding:0 0 60px; line-height:1.5; }
+  header.site-header{ padding:30px 24px 16px; text-align:center; border-bottom:1px solid var(--border); background:var(--surface); }
+  header.site-header h1{ margin:0 0 6px; font-size:24px; font-weight:700; }
+  header.site-header p{ margin:0; color:var(--text-muted); font-size:13px; }
+  nav.topnav{ display:flex; justify-content:center; gap:4px; flex-wrap:wrap; background:var(--surface); border-bottom:1px solid var(--border); padding:8px 12px; }
+  nav.topnav a{ padding:8px 14px; border-radius:6px; text-decoration:none; color:var(--text); font-size:14px; }
+  nav.topnav a:hover{ background:var(--accent-light); }
+  nav.topnav a.active{ background:var(--accent); color:#fff; }
+  main.page{ max-width:820px; margin:24px auto; padding:0 20px; }
+  .section-title{ font-size:19px; font-weight:700; margin:28px 0 10px; color:var(--text); }
+  .controls{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0; }
+  .controls button{ padding:9px 12px; border:1px solid var(--border); background:var(--surface); border-radius:6px; cursor:pointer; font-size:12.5px; font-family:inherit; color:var(--text); white-space:nowrap; }
+  .controls button:hover{ background:var(--accent-light); }
+  .status{ font-size:12px; color:var(--text-muted); min-height:16px; margin:0 0 10px; }
+  .toolbar{ display:inline-flex; gap:4px; flex-wrap:wrap; }
+  .toolbar button{ font-size:10.5px; padding:2px 6px; border:1px solid var(--border); background:var(--surface); border-radius:4px; cursor:pointer; color:var(--text-muted); font-family:inherit; }
+  .toolbar button:hover{ background:var(--accent-light); color:var(--text); }
+  .add-form{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:14px 0; padding:12px; background:var(--surface); border:1px solid var(--border); border-radius:8px; }
+  .add-form select, .add-form input[type=text]{ padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-family:inherit; font-size:13px; }
+  .add-form input[type=text]{ flex:1; min-width:140px; }
+  .archive-category{ margin-top:22px; }
+  .archive-category h3{ font-size:15px; margin:0 0 8px; color:var(--accent); }
+  .archive-item{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; border-left:2px solid var(--border); padding:8px 12px; margin:6px 0; flex-wrap:wrap; }
+  .archive-item a{ color:var(--accent); }
+  .archive-item .meta{ font-size:12px; color:var(--text-muted); margin-top:2px; }
+  @media print{ .controls, .toolbar, .status, .add-form{ display:none !important; } }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <h1>Род Малановых</h1>
+  <p>Хонгодоры, род «Хара Дархан Уг» · с. Харбяты, Тункинский район, Республика Бурятия</p>
+</header>
+<nav class="topnav">
+  <a href="index.html">Главная</a>
+  <a href="drevo.html">Древо</a>
+  <a href="galereya.html">Галерея</a>
+  <a href="arhiv.html" class="active">Архив</a>
+  <a href="istorii.html">Истории</a>
+</nav>
+
+<main class="page">
+  <h2 class="section-title">Архив документов</h2>
+  <div class="add-form">
+    <select id="newCategory">
+      <option>Свидетельства</option>
+      <option>Военные документы</option>
+      <option>Газетные статьи</option>
+      <option>Родословные схемы</option>
+      <option>Другое</option>
+    </select>
+    <input type="text" id="newTitle" placeholder="Название документа">
+    <input type="text" id="newUrl" placeholder="Ссылка (URL, если есть)">
+    <button id="addBtn">Добавить</button>
+  </div>
+  <div class="controls">
+    <button id="exportJsonBtn">Экспорт данных (JSON)</button>
+    <button id="importBtn">Импорт данных (JSON)</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+  </div>
+  <p class="status" id="status"></p>
+  <div id="archiveList"></div>
+</main>
+
+<script>
+const STORAGE_ARCHIVE = 'malanov_archive';
+const CATEGORIES = ['Свидетельства', 'Военные документы', 'Газетные статьи', 'Родословные схемы', 'Другое'];
+
+function setStatus(msg){
+  const el = document.getElementById('status');
+  el.textContent = msg || '';
+  if(msg){ setTimeout(() => { if(el.textContent === msg) el.textContent = ''; }, 4000); }
+}
+
+function loadArchive(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_ARCHIVE)) || []; }catch(e){ return []; }
+}
+function saveArchive(list){ localStorage.setItem(STORAGE_ARCHIVE, JSON.stringify(list)); }
+
+function renderArchive(){
+  const list = loadArchive();
+  const container = document.getElementById('archiveList');
+  container.innerHTML = '';
+  if(!list.length){
+    container.innerHTML = '<p style="color:var(--text-muted);font-size:13px;">Документов пока нет. Добавьте первый через форму выше.</p>';
+    return;
+  }
+  CATEGORIES.forEach((cat) => {
+    const items = list.map((it, i) => ({ it, i })).filter(x => x.it.category === cat);
+    if(!items.length) return;
+    const catDiv = document.createElement('div');
+    catDiv.className = 'archive-category';
+    const h3 = document.createElement('h3');
+    h3.textContent = cat;
+    catDiv.appendChild(h3);
+    items.forEach(({ it, i }) => {
+      const row = document.createElement('div');
+      row.className = 'archive-item';
+      const left = document.createElement('div');
+      if(it.url && it.url.trim()){
+        const a = document.createElement('a');
+        a.href = it.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.textContent = it.title || it.url;
+        left.appendChild(a);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = it.title || '(без названия)';
+        left.appendChild(span);
+      }
+      if(it.url && it.url.trim() && it.title){
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = it.url;
+        left.appendChild(meta);
+      }
+      row.appendChild(left);
+      const tb = document.createElement('div');
+      tb.className = 'toolbar';
+      const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.textContent = 'изменить';
+      editBtn.addEventListener('click', () => {
+        const t = prompt('Название документа:', it.title || '');
+        if(t === null) return;
+        const u = prompt('Ссылка (URL):', it.url || '');
+        if(u === null) return;
+        list[i].title = t.trim();
+        list[i].url = u.trim();
+        saveArchive(list); renderArchive(); setStatus('Запись обновлена');
+      });
+      const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.textContent = 'удалить';
+      delBtn.addEventListener('click', () => {
+        if(!confirm('Удалить эту запись из архива?')) return;
+        list.splice(i, 1); saveArchive(list); renderArchive(); setStatus('Запись удалена');
+      });
+      tb.appendChild(editBtn); tb.appendChild(delBtn);
+      row.appendChild(tb);
+      catDiv.appendChild(row);
+    });
+    container.appendChild(catDiv);
+  });
+}
+
+document.getElementById('addBtn').addEventListener('click', () => {
+  const category = document.getElementById('newCategory').value;
+  const title = document.getElementById('newTitle').value.trim();
+  const url = document.getElementById('newUrl').value.trim();
+  if(!title && !url){ alert('Укажите хотя бы название или ссылку.'); return; }
+  const list = loadArchive();
+  list.push({ category: category, title: title, url: url });
+  saveArchive(list);
+  document.getElementById('newTitle').value = '';
+  document.getElementById('newUrl').value = '';
+  renderArchive();
+  setStatus('Запись добавлена');
+});
+
+function downloadText(content, filename, mime){
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('exportJsonBtn').addEventListener('click', () => {
+  downloadText(JSON.stringify(loadArchive(), null, 2), 'malanov-arhiv-data.json', 'application/json');
+  setStatus('Данные выгружены');
+});
+
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      if(Array.isArray(parsed)){
+        saveArchive(parsed);
+        renderArchive();
+        setStatus('Данные загружены из файла');
+      } else {
+        alert('Файл не похож на выгрузку архива.');
+      }
+    }catch(err){
+      alert('Не удалось прочитать файл: это должен быть JSON, ранее выгруженный кнопкой «Экспорт данных (JSON)».');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+renderArchive();
+</script>
+</body>
+</html>

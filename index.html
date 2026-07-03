@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Род Малановых. Главная</title>
+<style>
+  :root{
+    --accent:#7a3b2e;
+    --accent-light:#f3e6e0;
+    --text:#2b2523;
+    --text-muted:#6b615c;
+    --border:#d8cfc8;
+    --bg:#faf6f2;
+    --surface:#ffffff;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    font-family: Georgia, 'Times New Roman', serif;
+    background:var(--bg);
+    color:var(--text);
+    margin:0;
+    padding:0 0 60px;
+    line-height:1.5;
+  }
+  header.site-header{ padding:30px 24px 16px; text-align:center; border-bottom:1px solid var(--border); background:var(--surface); }
+  header.site-header h1{ margin:0 0 6px; font-size:24px; font-weight:700; }
+  header.site-header p{ margin:0; color:var(--text-muted); font-size:13px; }
+  nav.topnav{ display:flex; justify-content:center; gap:4px; flex-wrap:wrap; background:var(--surface); border-bottom:1px solid var(--border); padding:8px 12px; }
+  nav.topnav a{ padding:8px 14px; border-radius:6px; text-decoration:none; color:var(--text); font-size:14px; }
+  nav.topnav a:hover{ background:var(--accent-light); }
+  nav.topnav a.active{ background:var(--accent); color:#fff; }
+  main.page{ max-width:820px; margin:24px auto; padding:0 20px; }
+  .section-title{ font-size:19px; font-weight:700; margin:28px 0 10px; color:var(--text); }
+  .controls{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0; }
+  .controls button{ padding:9px 12px; border:1px solid var(--border); background:var(--surface); border-radius:6px; cursor:pointer; font-size:12.5px; font-family:inherit; color:var(--text); white-space:nowrap; }
+  .controls button:hover{ background:var(--accent-light); }
+  .status{ font-size:12px; color:var(--text-muted); min-height:16px; margin:0 0 10px; }
+  .toolbar{ display:inline-flex; gap:4px; flex-wrap:wrap; margin-left:8px; }
+  .toolbar button{ font-size:10.5px; padding:2px 6px; border:1px solid var(--border); background:var(--surface); border-radius:4px; cursor:pointer; color:var(--text-muted); font-family:inherit; }
+  .toolbar button:hover{ background:var(--accent-light); color:var(--text); }
+  .hero-photo{ width:100%; max-height:320px; object-fit:cover; border-radius:8px; border:1px solid var(--border); margin:10px 0 20px; background:var(--surface); }
+  .news-item{ border-left:2px solid var(--border); padding:8px 12px; margin:8px 0; }
+  .news-date{ font-size:12px; color:var(--text-muted); margin-bottom:2px; }
+  @media print{ .controls, .toolbar, .status{ display:none !important; } }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <h1>Род Малановых</h1>
+  <p>Хонгодоры, род «Хара Дархан Уг» · с. Харбяты, Тункинский район, Республика Бурятия</p>
+</header>
+<nav class="topnav">
+  <a href="index.html" class="active">Главная</a>
+  <a href="drevo.html">Древо</a>
+  <a href="galereya.html">Галерея</a>
+  <a href="arhiv.html">Архив</a>
+  <a href="istorii.html">Истории</a>
+</nav>
+
+<main class="page">
+  <div class="controls">
+    <button id="editHistoryBtn">Редактировать историю</button>
+    <button id="uploadPhotoBtn">Загрузить фото села</button>
+    <input type="file" id="photoFile" accept="image/*" style="display:none">
+    <button id="exportJsonBtn">Экспорт данных страницы (JSON)</button>
+    <button id="importBtn">Импорт данных (JSON)</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+  </div>
+  <p class="status" id="status"></p>
+
+  <img id="heroPhoto" class="hero-photo" style="display:none" alt="Фото села Харбяты">
+
+  <h2 class="section-title">История рода</h2>
+  <p id="historyText" style="white-space:pre-wrap;"></p>
+
+  <h2 class="section-title">Новости семьи</h2>
+  <div class="controls">
+    <button id="addNewsBtn">Добавить новость</button>
+  </div>
+  <div id="newsList"></div>
+</main>
+
+<script>
+const STORAGE_HISTORY = 'malanov_home_history';
+const STORAGE_PHOTO = 'malanov_home_photo';
+const STORAGE_NEWS = 'malanov_home_news';
+
+const DEFAULT_HISTORY = "Род Малановых принадлежит к бурятскому племени хонгодоров, ветвь «Хара Дархан Уг». Корни семьи ведут в село Харбяты Тункинского района Республики Бурятия. Родоначальник по мужской линии, Сэдэн, пришёл в село из Монголии. Его сын Махабал Сэдэнэй, которого в деревне звали «Михуула», работал мельником.\n\nДальнейшие поколения рода жили и работали в Харбятах: сын Махабала Зунды ушёл на Великую Отечественную войну и не вернулся, а внук Намсарай всю жизнь проработал комбайнером в колхозе «Харбяты».\n\nЭта страница постепенно пополняется новыми фактами, фотографиями и историями, которые вспоминают и присылают родственники.";
+
+function setStatus(msg){
+  const el = document.getElementById('status');
+  el.textContent = msg || '';
+  if(msg){ setTimeout(() => { if(el.textContent === msg) el.textContent = ''; }, 4000); }
+}
+
+function loadHistory(){ return localStorage.getItem(STORAGE_HISTORY) || DEFAULT_HISTORY; }
+function renderHistory(){ document.getElementById('historyText').textContent = loadHistory(); }
+
+document.getElementById('editHistoryBtn').addEventListener('click', () => {
+  const updated = prompt('Отредактируйте текст истории рода:', loadHistory());
+  if(updated === null) return;
+  localStorage.setItem(STORAGE_HISTORY, updated);
+  renderHistory();
+  setStatus('История обновлена');
+});
+
+function renderPhoto(){
+  const dataUrl = localStorage.getItem(STORAGE_PHOTO);
+  const img = document.getElementById('heroPhoto');
+  if(dataUrl){ img.src = dataUrl; img.style.display = 'block'; } else { img.style.display = 'none'; }
+}
+document.getElementById('uploadPhotoBtn').addEventListener('click', () => document.getElementById('photoFile').click());
+document.getElementById('photoFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  if(file.size > 3 * 1024 * 1024){
+    alert('Файл больше 3 МБ. Выберите, пожалуйста, фото поменьше, иначе браузер может отказаться его сохранить.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    localStorage.setItem(STORAGE_PHOTO, ev.target.result);
+    renderPhoto();
+    setStatus('Фото сохранено');
+  };
+  reader.readAsDataURL(file);
+});
+
+function loadNews(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_NEWS)) || []; }catch(e){ return []; }
+}
+function saveNews(list){ localStorage.setItem(STORAGE_NEWS, JSON.stringify(list)); }
+function renderNews(){
+  const list = loadNews();
+  const container = document.getElementById('newsList');
+  container.innerHTML = '';
+  if(!list.length){
+    container.innerHTML = '<p style="color:var(--text-muted);font-size:13px;">Новостей пока нет.</p>';
+    return;
+  }
+  list.forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'news-item';
+    const body = document.createElement('div');
+    body.innerHTML = '<div class="news-date">' + item.date + '</div><div>' + item.text.replace(/\n/g, '<br>') + '</div>';
+    div.appendChild(body);
+    const tb = document.createElement('div');
+    tb.className = 'toolbar';
+    const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.textContent = 'изменить';
+    editBtn.addEventListener('click', () => {
+      const t = prompt('Текст новости:', item.text);
+      if(t === null || !t.trim()) return;
+      list[idx].text = t.trim();
+      saveNews(list); renderNews(); setStatus('Новость обновлена');
+    });
+    const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.textContent = 'удалить';
+    delBtn.addEventListener('click', () => {
+      if(!confirm('Удалить новость?')) return;
+      list.splice(idx, 1); saveNews(list); renderNews(); setStatus('Новость удалена');
+    });
+    tb.appendChild(editBtn); tb.appendChild(delBtn);
+    div.appendChild(tb);
+    container.appendChild(div);
+  });
+}
+document.getElementById('addNewsBtn').addEventListener('click', () => {
+  const text = prompt('Текст новости:');
+  if(!text || !text.trim()) return;
+  const list = loadNews();
+  list.unshift({ date: new Date().toLocaleDateString('ru-RU'), text: text.trim() });
+  saveNews(list);
+  renderNews();
+  setStatus('Новость добавлена');
+});
+
+function downloadText(content, filename, mime){
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('exportJsonBtn').addEventListener('click', () => {
+  const payload = { history: loadHistory(), news: loadNews(), photo: localStorage.getItem(STORAGE_PHOTO) || null };
+  downloadText(JSON.stringify(payload, null, 2), 'malanov-glavnaya-data.json', 'application/json');
+  setStatus('Данные страницы выгружены');
+});
+
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      if(parsed.history) localStorage.setItem(STORAGE_HISTORY, parsed.history);
+      if(parsed.news) localStorage.setItem(STORAGE_NEWS, JSON.stringify(parsed.news));
+      if(parsed.photo) localStorage.setItem(STORAGE_PHOTO, parsed.photo);
+      renderHistory(); renderPhoto(); renderNews();
+      setStatus('Данные загружены из файла');
+    }catch(err){
+      alert('Не удалось прочитать файл: это должен быть JSON, ранее выгруженный кнопкой «Экспорт данных страницы (JSON)».');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+renderHistory();
+renderPhoto();
+renderNews();
+</script>
+</body>
+</html>

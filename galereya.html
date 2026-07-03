@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Род Малановых. Галерея</title>
+<style>
+  :root{
+    --accent:#7a3b2e;
+    --accent-light:#f3e6e0;
+    --text:#2b2523;
+    --text-muted:#6b615c;
+    --border:#d8cfc8;
+    --bg:#faf6f2;
+    --surface:#ffffff;
+  }
+  *{ box-sizing:border-box; }
+  body{ font-family: Georgia, 'Times New Roman', serif; background:var(--bg); color:var(--text); margin:0; padding:0 0 60px; line-height:1.5; }
+  header.site-header{ padding:30px 24px 16px; text-align:center; border-bottom:1px solid var(--border); background:var(--surface); }
+  header.site-header h1{ margin:0 0 6px; font-size:24px; font-weight:700; }
+  header.site-header p{ margin:0; color:var(--text-muted); font-size:13px; }
+  nav.topnav{ display:flex; justify-content:center; gap:4px; flex-wrap:wrap; background:var(--surface); border-bottom:1px solid var(--border); padding:8px 12px; }
+  nav.topnav a{ padding:8px 14px; border-radius:6px; text-decoration:none; color:var(--text); font-size:14px; }
+  nav.topnav a:hover{ background:var(--accent-light); }
+  nav.topnav a.active{ background:var(--accent); color:#fff; }
+  main.page{ max-width:820px; margin:24px auto; padding:0 20px; }
+  .section-title{ font-size:19px; font-weight:700; margin:28px 0 10px; color:var(--text); }
+  .controls{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:16px 0; }
+  .controls button{ padding:9px 12px; border:1px solid var(--border); background:var(--surface); border-radius:6px; cursor:pointer; font-size:12.5px; font-family:inherit; color:var(--text); white-space:nowrap; }
+  .controls button:hover{ background:var(--accent-light); }
+  .status{ font-size:12px; color:var(--text-muted); min-height:16px; margin:0 0 10px; }
+  .toolbar{ display:inline-flex; gap:4px; flex-wrap:wrap; margin-top:6px; }
+  .toolbar button{ font-size:10.5px; padding:2px 6px; border:1px solid var(--border); background:var(--surface); border-radius:4px; cursor:pointer; color:var(--text-muted); font-family:inherit; }
+  .toolbar button:hover{ background:var(--accent-light); color:var(--text); }
+  .gallery-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; margin-top:10px; }
+  .gallery-item{ background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px; }
+  .gallery-item img{ width:100%; height:140px; object-fit:cover; border-radius:6px; display:block; }
+  .gallery-caption{ font-size:12.5px; color:var(--text-muted); margin-top:6px; }
+  @media print{ .controls, .toolbar, .status{ display:none !important; } }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <h1>Род Малановых</h1>
+  <p>Хонгодоры, род «Хара Дархан Уг» · с. Харбяты, Тункинский район, Республика Бурятия</p>
+</header>
+<nav class="topnav">
+  <a href="index.html">Главная</a>
+  <a href="drevo.html">Древо</a>
+  <a href="galereya.html" class="active">Галерея</a>
+  <a href="arhiv.html">Архив</a>
+  <a href="istorii.html">Истории</a>
+</nav>
+
+<main class="page">
+  <h2 class="section-title">Семейная галерея</h2>
+  <div class="controls">
+    <button id="addPhotoBtn">Добавить фото</button>
+    <input type="file" id="photoFile" accept="image/*" style="display:none">
+    <button id="exportJsonBtn">Экспорт данных (JSON)</button>
+    <button id="importBtn">Импорт данных (JSON)</button>
+    <input type="file" id="importFile" accept=".json" style="display:none">
+  </div>
+  <p class="status" id="status"></p>
+  <div class="gallery-grid" id="gallery"></div>
+</main>
+
+<script>
+const STORAGE_GALLERY = 'malanov_gallery';
+
+function setStatus(msg){
+  const el = document.getElementById('status');
+  el.textContent = msg || '';
+  if(msg){ setTimeout(() => { if(el.textContent === msg) el.textContent = ''; }, 4000); }
+}
+
+function loadGallery(){
+  try{ return JSON.parse(localStorage.getItem(STORAGE_GALLERY)) || []; }catch(e){ return []; }
+}
+function saveGallery(list){ localStorage.setItem(STORAGE_GALLERY, JSON.stringify(list)); }
+
+function renderGallery(){
+  const list = loadGallery();
+  const container = document.getElementById('gallery');
+  container.innerHTML = '';
+  if(!list.length){
+    container.innerHTML = '<p style="color:var(--text-muted);font-size:13px;">Фотографий пока нет. Нажмите «Добавить фото».</p>';
+    return;
+  }
+  list.forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'gallery-item';
+    const img = document.createElement('img');
+    img.src = item.photo;
+    img.alt = item.caption || '';
+    div.appendChild(img);
+    const cap = document.createElement('div');
+    cap.className = 'gallery-caption';
+    cap.textContent = item.caption || '(без подписи)';
+    div.appendChild(cap);
+    const tb = document.createElement('div');
+    tb.className = 'toolbar';
+    const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.textContent = 'подпись';
+    editBtn.addEventListener('click', () => {
+      const c = prompt('Подпись к фото:', item.caption || '');
+      if(c === null) return;
+      list[idx].caption = c.trim();
+      saveGallery(list); renderGallery(); setStatus('Подпись обновлена');
+    });
+    const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.textContent = 'удалить';
+    delBtn.addEventListener('click', () => {
+      if(!confirm('Удалить это фото из галереи?')) return;
+      list.splice(idx, 1); saveGallery(list); renderGallery(); setStatus('Фото удалено');
+    });
+    tb.appendChild(editBtn); tb.appendChild(delBtn);
+    div.appendChild(tb);
+    container.appendChild(div);
+  });
+}
+
+document.getElementById('addPhotoBtn').addEventListener('click', () => document.getElementById('photoFile').click());
+document.getElementById('photoFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  if(file.size > 3 * 1024 * 1024){
+    alert('Файл больше 3 МБ. Выберите, пожалуйста, фото поменьше, иначе браузер может отказаться его сохранить.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const caption = prompt('Подпись к фото (можно оставить пустым):', '') || '';
+    const list = loadGallery();
+    list.push({ photo: ev.target.result, caption: caption.trim() });
+    saveGallery(list);
+    renderGallery();
+    setStatus('Фото добавлено');
+  };
+  reader.readAsDataURL(file);
+});
+
+function downloadText(content, filename, mime){
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('exportJsonBtn').addEventListener('click', () => {
+  downloadText(JSON.stringify(loadGallery(), null, 2), 'malanov-galereya-data.json', 'application/json');
+  setStatus('Данные выгружены');
+});
+
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      if(Array.isArray(parsed)){
+        saveGallery(parsed);
+        renderGallery();
+        setStatus('Данные загружены из файла');
+      } else {
+        alert('Файл не похож на выгрузку галереи.');
+      }
+    }catch(err){
+      alert('Не удалось прочитать файл: это должен быть JSON, ранее выгруженный кнопкой «Экспорт данных (JSON)».');
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+renderGallery();
+</script>
+</body>
+</html>
